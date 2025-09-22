@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedAssist AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <style>
+        /* --- Base Styles --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+            color: #d1d5db; /* text-gray-300 */
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Custom scrollbar for a cleaner look in dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; /* bg-gray-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; /* bg-gray-600 */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; /* bg-gray-500 */
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes slideUpFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide-up {
+            animation: slideUpFadeIn 0.6s ease-out backwards;
+        }
+
+        /* --- Modal Styles --- */
+        #details-modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+        #modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+        #details-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #details-modal.show #modal-content {
+            transform: scale(1);
+        }
+        #modal-close-btn {
+            font-size: 2rem;
+            line-height: 1;
+        }
+
+        /* --- Light Theme Overrides --- */
+        .light-theme {
+            background-color: #f3f4f6; /* bg-gray-100 */
+            color: #1f2937; /* text-gray-800 */
+        }
+        .light-theme ::-webkit-scrollbar-track { background: #e5e7eb; }
+        .light-theme ::-webkit-scrollbar-thumb { background: #9ca3af; }
+        .light-theme ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        
+        .light-theme .bg-gray-800 { background-color: #ffffff; }
+        .light-theme .bg-gray-900 { background-color: #f3f4f6; }
+        .light-theme .border-gray-700 { border-color: #e5e7eb; } /* border-gray-200 */
+        .light-theme .border-gray-800 { border-color: #d1d5db; } /* border-gray-300 */
+        .light-theme .text-white { color: #111827; } /* text-gray-900 */
+        .light-theme .text-gray-300 { color: #374151; } /* text-gray-700 */
+        .light-theme .text-gray-400 { color: #6b7280; } /* text-gray-500 */
+        .light-theme .text-gray-500 { color: #6b7280; } /* text-gray-500 */
+        .light-theme .text-gray-600 { color: #4b5563; } /* text-gray-600 */
+        .light-theme .placeholder-gray-500::placeholder { color: #9ca3af; } /* placeholder-gray-400 */
+        .light-theme .bg-gray-700 { background-color: #e5e7eb; } /* bg-gray-200 */
+        .light-theme .hover\:bg-gray-700:hover { background-color: #d1d5db; } /* hover:bg-gray-300 */
+        .light-theme .hover\:bg-gray-600:hover { background-color: #d1d5db; } /* hover:bg-gray-300 */
+        .light-theme .bg-amber-900\/20 { background-color: #fef3c7; } /* amber-100 */
+        .light-theme .text-amber-400 { color: #b45309; } /* amber-700 */
+        .light-theme .border-amber-500 { border-color: #f59e0b; } /* amber-500 */
+        .light-theme .text-cyan-400 { color: #0891b2; } /* cyan-600 */
+        .light-theme .text-purple-400 { color: #7e22ce; } /* purple-700 */
+    </style>
+</head>
+<body class="text-gray-300">
+
+    <div class="flex flex-col min-h-screen max-w-4xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="flex items-center justify-between text-white mb-8 fade-in">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-cyan-400"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+                <h1 class="text-xl font-bold">MedAssist AI</h1>
+            </div>
+            <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-700 transition-colors" aria-label="Toggle theme">
+                <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-yellow-300"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden text-blue-400"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-grow">
+            <!-- Initial Welcome Screen -->
+            <div id="welcome-screen">
+                <div class="text-center pt-16 pb-12">
+                    <h2 class="text-4xl md:text-5xl font-bold text-white leading-tight fade-in" style="animation-delay: 100ms;">
+                        Find health insights that
+                        <span class="bg-gradient-to-r from-purple-400 via-pink-500 to-red-500 bg-clip-text text-transparent">beat in your heart</span>
+                    </h2>
+                    <p class="mt-4 text-gray-400 max-w-xl mx-auto fade-in" style="animation-delay: 200ms;">Talk freely and our AI will help you understand potential conditions based on your symptoms.</p>
+                </div>
+                
+                <!-- Input Form will be dynamically moved here or to the chat view -->
+                <div id="input-container-welcome" class="fade-in" style="animation-delay: 300ms;"></div>
+
+                <div class="mt-10 text-center fade-in" style="animation-delay: 400ms;">
+                    <p class="text-gray-500 mb-4">You may ask</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Suggestion Cards -->
+                        <div class="suggestion-card bg-gray-800 p-4 rounded-lg border border-gray-700 hover:bg-gray-700 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 mb-2 text-gray-400"><path d="M18 13a6 6 0 0 1-6 6 6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6Z"/><path d="M18 13h-6a6 6 0 0 1-6-6V2"/><path d="M6 7V2"/><path d="M12 2v5"/></svg>
+                            <p class="text-sm">"I have a daily headache and slight fever"</p>
+                        </div>
+                        <div class="suggestion-card bg-gray-800 p-4 rounded-lg border border-gray-700 hover:bg-gray-700 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 mb-2 text-gray-400"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                            <p class="text-sm">"What does a persistent sore throat mean?"</p>
+                        </div>
+                        <div class="suggestion-card bg-gray-800 p-4 rounded-lg border border-gray-700 hover:bg-gray-700 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 mb-2 text-gray-400"><path d="M15.7 8.3a4.2 4.2 0 1 0-5.4 5.4"/><path d="M12 12 6.3 6.3"/><path d="M20.7 14.7a4.2 4.2 0 1 0-5.4-5.4"/><path d="M18 18 12.3 12.3"/></svg>
+                            <p class="text-sm">"Runny nose, sneezing, and itchy eyes"</p>
+                        </div>
+                        <div class="suggestion-card bg-gray-800 p-4 rounded-lg border border-gray-700 hover:bg-gray-700 cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 mb-2 text-gray-400"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            <p class="text-sm">"Feeling tired all the time with body aches"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chat/Response Screen (hidden initially) -->
+            <div id="response-screen" class="hidden">
+                 <div id="input-container-response"></div>
+                 <div id="response-content" class="mt-8"></div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="text-center text-xs text-gray-600 pt-8 border-t border-gray-800 mt-auto">
+            <p>Copyright © 2024</p>
+        </footer>
+    </div>
+    
+    <!-- Input Form Template -->
+    <template id="input-form-template">
+        <form class="chat-form relative">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400"><path d="m18 18-6-6-6 6"/><path d="m12 12 6-6 6 6"/></svg>
+            <input type="text" class="message-input w-full bg-gray-800 border border-gray-700 rounded-full py-3 px-12 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-shadow duration-300" placeholder="I'm looking for...">
+            <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 bg-gray-700 rounded-full hover:bg-gray-600 transition-transform duration-200 hover:scale-110" aria-label="Send Message">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-white"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+            </button>
+        </form>
+    </template>
+
+    <!-- Details Modal -->
+    <div id="details-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div id="modal-content" class="bg-gray-800 rounded-lg border border-gray-700 w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 transform scale-95">
+            <div class="flex justify-between items-start mb-4">
+                <h2 id="modal-title" class="text-2xl font-bold text-white"></h2>
+                <button id="modal-close-btn" class="text-gray-400 hover:text-white transition-colors">&times;</button>
+            </div>
+            <p id="modal-description" class="text-gray-400 mb-6"></p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-semibold text-white mb-2">Preventive Measures</h3>
+                    <ul id="modal-prevention" class="list-disc list-inside text-gray-400 space-y-1"></ul>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white mb-2">Base Treatments & Home Care</h3>
+                    <ul id="modal-treatments" class="list-disc list-inside text-gray-400 space-y-1"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // DOM Elements
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const responseScreen = document.getElementById('response-screen');
+        const responseContent = document.getElementById('response-content');
+        const inputContainerWelcome = document.getElementById('input-container-welcome');
+        const inputContainerResponse = document.getElementById('input-container-response');
+        const formTemplate = document.getElementById('input-form-template');
+        const detailsModal = document.getElementById('details-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const sunIcon = document.getElementById('theme-icon-sun');
+        const moonIcon = document.getElementById('theme-icon-moon');
+
+        let chatForm, messageInput;
+
+        // --- Initial Setup ---
+        function initializeForm() {
+            const formNode = formTemplate.content.cloneNode(true);
+            inputContainerWelcome.appendChild(formNode);
+            
+            chatForm = document.querySelector('.chat-form');
+            messageInput = document.querySelector('.message-input');
+
+            chatForm.addEventListener('submit', handleFormSubmit);
+        }
+
+        document.querySelectorAll('.suggestion-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const query = card.querySelector('p').textContent;
+                messageInput.value = query;
+                handleFormSubmit(new Event('submit'));
+            });
+        });
+
+        // --- Event Handlers ---
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const userMessage = messageInput.value.trim();
+            if (!userMessage) return;
+
+            switchToResponseView();
+            displayUserQuery(userMessage);
+            
+            // Show loading state and fetch bot response
+            responseContent.innerHTML += getLoadingStateHTML();
+            fetchBotResponse(userMessage);
+
+            // Clear input for next query
+            messageInput.value = '';
+        }
+        
+        // --- UI View Management ---
+        function switchToResponseView() {
+            if (!welcomeScreen.classList.contains('hidden')) {
+                welcomeScreen.classList.add('hidden');
+                responseScreen.classList.remove('hidden');
+                // Move the form to the response screen
+                inputContainerResponse.appendChild(chatForm);
+            }
+        }
+
+        // --- Display Functions ---
+        function displayUserQuery(message) {
+             const userQueryHTML = `
+                <div class="flex items-start gap-4 p-4 rounded-lg bg-gray-800 border border-gray-700 fade-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 text-cyan-400 flex-shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                    <div>
+                        <p class="font-semibold text-white">Your Query:</p>
+                        <p class="text-gray-300">${escapeHTML(message)}</p>
+                    </div>
+                </div>
+            `;
+            responseContent.innerHTML = userQueryHTML; // Replace previous content
+        }
+        
+        function displayBotResponse(data) {
+            const botResponseHTML = `
+                <div class="mt-6 fade-in" style="animation-delay: 0.2s;">
+                     <div class="flex items-start gap-4 p-4 rounded-lg bg-gray-800 border border-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 text-purple-400 flex-shrink-0"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                        <div>
+                            <p class="font-semibold text-white">MedAssist AI:</p>
+                            <div class="text-gray-300 prose prose-invert max-w-none">${data.text}</div>
+                             <div class="mt-4 p-3 border-l-4 border-amber-500 bg-amber-900/20 text-amber-400 text-xs rounded-r-lg">
+                                <p><strong class="font-bold">Disclaimer:</strong> I am an AI assistant, not a medical professional. This is for informational purposes only. Please consult a doctor for any health concerns.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                ${data.conditions && data.conditions.length > 0 ? getConditionsHTML(data.conditions) : ''}
+            `;
+            // Append bot response below user query
+            responseContent.innerHTML += botResponseHTML;
+        }
+
+        function getConditionsHTML(conditions) {
+            return `
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-white mb-4 animate-slide-up" style="animation-delay: 300ms;">Suggested Conditions & Care</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${conditions.map((c, index) => `
+                            <div class="p-4 bg-gray-800 rounded-lg border border-gray-700 flex flex-col animate-slide-up" style="animation-delay: ${450 + index * 150}ms;">
+                                <div class="flex items-center justify-between mb-2">
+                                     <p class="font-bold text-white">${c.name}</p>
+                                     ${c.bestMatch ? '<span class="text-xs font-semibold bg-cyan-500 text-black px-2 py-0.5 rounded-full">BEST MATCH</span>' : ''}
+                                </div>
+                                <p class="text-xs text-gray-400 mb-3">${c.description}</p>
+
+                                <div class="space-y-3 text-xs mt-2 flex-grow">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-300 mb-1">Prevention</h4>
+                                        <ul class="list-disc list-inside text-gray-400 space-y-1">
+                                            ${c.preventiveMeasures.map(item => `<li>${escapeHTML(item)}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-300 mb-1">Home Care</h4>
+                                        <ul class="list-disc list-inside text-gray-400 space-y-1">
+                                            ${c.baseTreatments.map(item => `<li>${escapeHTML(item)}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-700">
+                                    <a href="#" class="more-details-btn text-sm text-cyan-400 hover:underline" 
+                                       data-name="${escapeHTML(c.name)}" 
+                                       data-description="${escapeHTML(c.description)}" 
+                                       data-prevention='${JSON.stringify(c.preventiveMeasures)}' 
+                                       data-treatments='${JSON.stringify(c.baseTreatments)}'>More details</a>
+                                    <a href="#" class="text-sm bg-yellow-500 text-black font-semibold px-3 py-1 rounded-md hover:bg-yellow-400 transition-transform duration-200 hover:scale-105">Consult Doc</a>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getLoadingStateHTML() {
+            return `
+                 <div id="loading-animation" class="mt-6 text-center text-gray-500 fade-in">
+                    <div class="flex items-center justify-center gap-2">
+                        <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Analyzing symptoms...</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- API Integration ---
+        async function fetchBotResponse(userInput) {
+            const apiKey = "AIzaSyCATUNewpDETXkzh3fihwuUh_oXnCdgPyU"; // This will be handled by the execution environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are "MedAssist AI", a friendly and knowledgeable Smart Health Assistant. Your purpose is to provide general, informational advice based on user-described symptoms. You are not a medical professional.
+
+            RULES:
+            1. Analyze the user's input to identify key symptoms.
+            2. Generate a concise, informative paragraph explaining what the described symptoms could generally indicate. Use markdown for formatting like bolding.
+            3. Based on the symptoms, identify up to 3 common, potential conditions. Do NOT mention rare or life-threatening diseases.
+            4. For each condition, provide a brief list of 2-3 common preventive measures.
+            5. For each condition, provide a brief list of 2-3 common base treatments or home care tips (e.g., rest, hydration, over-the-counter options).
+            6. Designate one of the suggested conditions as the "BEST MATCH".
+            7. You MUST format your entire response as a single JSON object. Do not include any text outside of the JSON structure.
+
+            Here is a small internal knowledge base to guide your suggestions:
+            - "headache", "fever", "aches": Suggest Influenza (Flu) as best match, Common Cold, Sinusitis.
+            - "sore throat", "swallowing": Suggest Strep Throat as best match, Common Cold, Tonsillitis.
+            - "runny nose", "sneezing", "itchy eyes": Suggest Allergies as best match, Common Cold, Sinus Infection.`;
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    "text": { "type": "STRING", "description": "A summary of the symptoms and potential causes." },
+                    "conditions": {
+                        "type": "ARRAY",
+                        "description": "A list of potential conditions.",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "name": { "type": "STRING", "description": "Name of the condition." },
+                                "description": { "type": "STRING", "description": "A brief description of the condition." },
+                                "bestMatch": { "type": "BOOLEAN", "description": "Whether this is the most likely condition." },
+                                "preventiveMeasures": { "type": "ARRAY", "description": "List of preventive measures.", "items": { "type": "STRING" } },
+                                "baseTreatments": { "type": "ARRAY", "description": "List of base treatments or home care.", "items": { "type": "STRING" } }
+                            },
+                            "required": ["name", "description", "bestMatch", "preventiveMeasures", "baseTreatments"]
+                        }
+                    }
+                },
+                required: ["text", "conditions"]
+            };
+
+            const payload = {
+                contents: [{ parts: [{ text: `User query: "${userInput}"` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: schema,
+                    temperature: 0.5,
+                }
+            };
+
+            try {
+                const response = await callGeminiWithBackoff(apiUrl, payload);
+                const result = await response.json();
+
+                document.getElementById('loading-animation')?.remove();
+                
+                if (result.candidates && result.candidates[0].content.parts[0].text) {
+                    const botData = JSON.parse(result.candidates[0].content.parts[0].text);
+                    displayBotResponse(botData);
+                } else {
+                    throw new Error("Invalid API response structure");
+                }
+            } catch (error) {
+                console.error("Error fetching bot response:", error);
+                document.getElementById('loading-animation')?.remove();
+                displayBotResponse({
+                    text: "<p>I'm sorry, I encountered an error. This could be due to a network issue or a problem with the API. Please try your query again in a moment.</p>",
+                    conditions: []
+                });
+            }
+        }
+
+        async function callGeminiWithBackoff(url, payload, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) return response;
+                    if (response.status >= 400 && response.status < 500) {
+                         throw new Error(`Client Error: ${response.status}`);
+                    }
+                    // Don't log retries to console as errors
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2; // Exponential backoff
+            }
+            throw new Error('API call failed after multiple retries.');
+        }
+        
+        function escapeHTML(str) {
+            const p = document.createElement('p');
+            p.appendChild(document.createTextNode(str));
+            return p.innerHTML;
+        }
+
+        // --- Modal Logic ---
+        function openModal({ name, description, prevention, treatments }) {
+            document.getElementById('modal-title').textContent = name;
+            document.getElementById('modal-description').textContent = description;
+            
+            const preventionList = document.getElementById('modal-prevention');
+            preventionList.innerHTML = JSON.parse(prevention).map(item => `<li>${escapeHTML(item)}</li>`).join('');
+            
+            const treatmentsList = document.getElementById('modal-treatments');
+            treatmentsList.innerHTML = JSON.parse(treatments).map(item => `<li>${escapeHTML(item)}</li>`).join('');
+
+            detailsModal.classList.add('show');
+        }
+
+        function closeModal() {
+            detailsModal.classList.remove('show');
+        }
+
+        // Event listener for opening modal (delegated)
+        responseContent.addEventListener('click', function(e) {
+            const detailsButton = e.target.closest('.more-details-btn');
+            if (detailsButton) {
+                e.preventDefault();
+                openModal(detailsButton.dataset);
+            }
+        });
+
+        // Event listeners for closing modal
+        modalCloseBtn.addEventListener('click', closeModal);
+        detailsModal.addEventListener('click', function(e) {
+            if (e.target === detailsModal) { // Click on backdrop
+                closeModal();
+            }
+        });
+
+        // --- Theme Toggle Logic ---
+        function updateThemeIcon(isLight) {
+            if (isLight) {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            } else {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isLight = document.body.classList.toggle('light-theme');
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+            updateThemeIcon(isLight);
+        });
+
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            let isLight;
+
+            if (savedTheme) {
+                isLight = savedTheme === 'light';
+            } else {
+                isLight = !prefersDark;
+            }
+
+            if (isLight) {
+                document.body.classList.add('light-theme');
+            }
+            updateThemeIcon(isLight);
+        }
+
+        // --- Initialize App ---
+        initializeForm();
+        initializeTheme();
+    </script>
+</body>
+</html>
+
